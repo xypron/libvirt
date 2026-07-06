@@ -6508,6 +6508,9 @@ qemuBuildCpuModelArgStr(virQEMUDriver *driver,
     if (cpu->vendor_id)
         virBufferAsprintf(buf, ",vendor=%s", cpu->vendor_id);
 
+    if (cpu->vlen)
+        virBufferAsprintf(buf, ",vlen=%u", cpu->vlen);
+
     if (ARCH_IS_X86(def->os.arch) &&
         virQEMUCapsGetCPUFeatures(qemuCaps, def->virtType, false, &knownFeatures) < 0)
         return -1;
