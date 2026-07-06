@@ -451,6 +451,15 @@ qemuValidateDomainDefCpu(virQEMUDriver *driver,
         }
     }
 
+    if (cpu->vlen) {
+        if (!ARCH_IS_RISCV(def->os.arch)) {
+            virReportError(VIR_ERR_CONFIG_UNSUPPORTED,
+                           _("CPU vector length specification is not supported for '%1$s' architecture"),
+                           virArchToString(def->os.arch));
+            return -1;
+        }
+    }
+
     if (cpu->model || cpu->mode != VIR_CPU_MODE_CUSTOM) {
         switch ((virCPUMode) cpu->mode) {
         case VIR_CPU_MODE_HOST_PASSTHROUGH:
