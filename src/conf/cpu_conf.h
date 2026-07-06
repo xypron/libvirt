@@ -154,6 +154,7 @@ struct _virCPUDef {
     unsigned int sigFamily;
     unsigned int sigModel;
     unsigned int sigStepping;
+    unsigned int vlen;   /* RISC-V vector register length in bits; 0 for unspecified */
     size_t nfeatures;
     size_t nfeatures_max;
     virCPUFeatureDef *features;

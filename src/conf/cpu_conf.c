@@ -250,6 +250,7 @@ virCPUDefCopyWithoutModel(const virCPUDef *cpu)
     copy->sigFamily = cpu->sigFamily;
     copy->sigModel = cpu->sigModel;
     copy->sigStepping = cpu->sigStepping;
+    copy->vlen = cpu->vlen;
 
     if (cpu->cache) {
         copy->cache = g_new0(virCPUCacheDef, 1);
@@ -356,6 +357,7 @@ virCPUDefParseXML(xmlXPathContextPtr ctxt,
     g_autofree xmlNodePtr *nodes = NULL;
     xmlNodePtr topology = NULL;
     xmlNodePtr maxphysaddrNode = NULL;
+    xmlNodePtr vlenNode = NULL;
     g_autofree xmlNodePtr *cacheNodes = NULL;
     ssize_t ncacheNodes = 0;
     VIR_XPATH_NODE_AUTORESTORE(ctxt)
@@ -691,6 +693,20 @@ virCPUDefParseXML(xmlXPathContextPtr ctxt,
 
     }
 
+    if ((vlenNode = virXPathNode("./vlen[1]", ctxt))) {
+        if (virXMLPropUInt(vlenNode, "value", 10,
+                           VIR_XML_PROP_REQUIRED | VIR_XML_PROP_NONZERO,
+                           &def->vlen) < 0)
+            return -1;
+
+        if (def->vlen < 8 || def->vlen > 65536 ||
+            (def->vlen & (def->vlen - 1)) != 0) {
+            virReportError(VIR_ERR_XML_ERROR, "%s",
+                           _("invalid CPU vlen value, must be a power of two in range [8, 65536]"));
+            return -1;
+        }
+    }
+
     *cpu = g_steal_pointer(&def);
     return 0;
 }
@@ -874,6 +890,9 @@ virCPUDefFormatBuf(virBuffer *buf,
             virBufferAsprintf(buf, " limit='%d'", def->addr->limit);
         virBufferAddLit(buf, "/>\n");
     }
+
+    if (def->vlen)
+        virBufferAsprintf(buf, "<vlen value='%u'/>\n", def->vlen);
 
     for (i = 0; i < def->nfeatures; i++) {
         virCPUFeatureDef *feature = def->features + i;
@@ -1172,6 +1191,12 @@ virCPUDefIsEqual(virCPUDef *src,
          (src->addr->mode != dst->addr->mode ||
           src->addr->bits != dst->addr->bits))) {
         MISMATCH("%s", _("Target CPU maxphysaddr does not match source"));
+        return false;
+    }
+
+    if (src->vlen != dst->vlen) {
+        MISMATCH(_("Target CPU vlen %1$u does not match source %2$u"),
+                 dst->vlen, src->vlen);
         return false;
     }
 
