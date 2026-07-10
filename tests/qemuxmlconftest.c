@@ -3166,6 +3166,8 @@ mymain(void)
 
     DO_TEST_CAPS_ARCH_LATEST("riscv64-virt-features-aia", "riscv64");
 
+    DO_TEST_CAPS_ARCH_LATEST("riscv64-virt-vlen", "riscv64");
+
     DO_TEST_CAPS_LATEST("virtio-9p-multidevs");
     DO_TEST_CAPS_LATEST("virtio-9p-createmode");
 
